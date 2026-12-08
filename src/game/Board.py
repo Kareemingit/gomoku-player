@@ -1,97 +1,43 @@
-from src.constants import EMPTY , BLACK , WHITE , SCORE , WIN_SCORE
-from typing import List , Tuple
-from dataclasses import dataclass , field
+from Constants import Empty, Black, White, MIN_BOARD_SIZE, MAX_BOARD_SIZE, WIN_LENGTH
 
-@dataclass
-class BoardLine:
-    """
-    Represents one horizontal, vertical, or diagonal line on the Gomoku board.
-    """
-    nodes: List[int]
-    node_set: set[int] = field(init=False)
-    evaluation: List[int] = field(default_factory=lambda: [0, 0])
-    is_a_winning_line: bool = field(default=False)
-    who_is_winning: int = field(default=EMPTY)
-
-    def __post_init__(self):
-        self.node_set = set(self.nodes)
-
-    def contains(self, node: int) -> bool:
-        return node in self.node_set
-    
-    def update_evaluation(self, board_matrix: List[List[int]], size: int):
-        black_score = 0
-        white_score = 0
-
-        self.is_a_winning_line = False
-        self.who_is_winning = EMPTY
-
-        if len(self.nodes) < 5:
-            self.evaluation = [0, 0]
-            return
-
-        for start in range(len(self.nodes) - 4):
-            window = self.nodes[start:start + 5]
-
-            black_count = 0
-            white_count = 0
-
-            for node in window:
-                row = node // size
-                col = node % size
-
-                value = board_matrix[row][col]
-
-                if value == BLACK:
-                    black_count += 1
-                elif value == WHITE:
-                    white_count += 1
-
-            if black_count > 0 and white_count > 0:
-                continue
-
-            if black_count > 0:
-                if(black_count == 5):
-                    self.is_a_winning_line = True
-                    self.who_is_winning = BLACK
-                black_score += SCORE[black_count]
-
-            elif white_count > 0:
-                if(white_count == 5):
-                    self.is_a_winning_line = True
-                    self.who_is_winning = WHITE
-                white_score += SCORE[white_count]
-
-        self.evaluation = [black_score, white_score]
-
-    def get_evaluation(self) -> List[int]:
-        return self.evaluation.copy()
-
+from BoardLine import BoardLine
 
 class Board:
-    def __init__(self, size: int):
-        if not 5 <= size <= 15:
-            raise ValueError("Board:Board size must be between 5 and 15.")
-             
+
+    def __init__(self, size):
+
+        if not MIN_BOARD_SIZE <= size <= MAX_BOARD_SIZE:
+            raise ValueError(
+                f"Board size must be between {MIN_BOARD_SIZE} and {MAX_BOARD_SIZE}"
+            )
+
         self.size = size
 
         self.matrix = [
-            [EMPTY for _ in range(size)]
+            [Empty for _ in range(size)]
             for _ in range(size)
         ]
-        self.rows: List[BoardLine] = []
-        self.columns: List[BoardLine] = []
-        self.diagonals: List[BoardLine] = []
 
-        self.cell_to_lines: dict[int, List[BoardLine]] = {}
-        self.empty_nodes: set[int] = set(range(size * size))
-        self.non_empty_nodes: set[int] = set()
-        self.black_score = 0
-        self.white_score = 0
-        self.black_winning_lines = 0
-        self.white_winning_lines = 0
+        self.rows = []
+        self.columns = []
+        self.main_diagonals = []
+        self.opposite_diagonals = []
+
+        self.empty_nodes = set(range(size * size))
+        self.non_empty_nodes = set()
+
+        self.node_to_lines = {
+            node: []
+            for node in range(size * size)
+        }
 
         self._build_lines()
+
+    def _to_node(self, row, col):
+        return row * self.size + col
+
+    def _from_node(self, node):
+        return divmod(node, self.size)
 
     def _build_rows(self):
         for row in range(self.size):
@@ -102,10 +48,7 @@ class Board:
                 node = self._to_node(row, col)
                 nodes.append(node)
 
-            line = BoardLine(nodes)
-            self.rows.append(line)
-
-            self._register_line(line)
+            self.rows.append(BoardLine(nodes))
 
     def _build_columns(self):
         for col in range(self.size):
@@ -115,238 +58,253 @@ class Board:
                 node = self._to_node(row, col)
                 nodes.append(node)
 
-            line = BoardLine(nodes)
-            self.columns.append(line)
+            self.columns.append(BoardLine(nodes))
 
-            self._register_line(line)
+    def _build_main_diagonals(self):
 
-    def _build_diagonals(self):
-        for row in range(self.size):
+        # Diagonals starting from the top row
+
+        for col in range(self.size):
+
             nodes = []
-            r = row
-            c = 0
-            while r < self.size and c < self.size:
-                nodes.append(self._to_node(r, c))
-                r += 1
-                c += 1
+            row = 0
+            current_col = col
 
-            if len(nodes) >= 5:
-                line = BoardLine(nodes)
-                self.diagonals.append(line)
-                self._register_line(line)
+            while row < self.size and current_col < self.size:
 
-        for col in range(1, self.size):
+                nodes.append(self._to_node(row, current_col))
+
+                row += 1
+                current_col += 1
+
+            self.main_diagonals.append(BoardLine(nodes))
+
+        # Diagonals starting from the left column
+
+        for row in range(1, self.size):
+
             nodes = []
+            current_row = row
+            col = 0
 
-            r = 0
-            c = col
+            while current_row < self.size and col < self.size:
 
-            while r < self.size and c < self.size:
-                nodes.append(self._to_node(r, c))
-                r += 1
-                c += 1
+                nodes.append(self._to_node(current_row, col))
 
-            if len(nodes) >= 5:
-                line = BoardLine(nodes)
-                self.diagonals.append(line)
-                self._register_line(line)
+                current_row += 1
+                col += 1
 
-        for row in range(self.size):
+            self.main_diagonals.append(BoardLine(nodes))
+
+    def _build_opposite_diagonals(self):
+
+        # Diagonals starting from the top row
+        for col in range(self.size):
+
             nodes = []
+            row = 0
+            current_col = col
 
-            r = row
-            c = self.size - 1
+            while row < self.size and current_col >= 0:
+                nodes.append(self._to_node(row, current_col))
 
-            while r < self.size and c >= 0:
-                nodes.append(self._to_node(r, c))
-                r += 1
-                c -= 1
+                row += 1
+                current_col -= 1
 
-            if len(nodes) >= 5:
-                line = BoardLine(nodes)
-                self.diagonals.append(line)
-                self._register_line(line)
+            self.opposite_diagonals.append(BoardLine(nodes))
 
-        for col in range(self.size - 2, -1, -1):
+        # Diagonals starting from the right column
+        for row in range(1, self.size):
+
             nodes = []
+            current_row = row
+            col = self.size - 1
 
-            r = 0
-            c = col
+            while current_row < self.size and col >= 0:
 
-            while r < self.size and c >= 0:
-                nodes.append(self._to_node(r, c))
-                r += 1
-                c -= 1
+                nodes.append(self._to_node(current_row, col))
 
-            if len(nodes) >= 5:
-                line = BoardLine(nodes)
-                self.diagonals.append(line)
-                self._register_line(line)
-
-    def _register_line(self, line: BoardLine):
-        for node in line.nodes:
-            if node not in self.cell_to_lines:
-                self.cell_to_lines[node] = []
-
-            self.cell_to_lines[node].append(line)
+                current_row += 1
+                col -= 1
+            
+            self.opposite_diagonals.append(BoardLine(nodes))
 
     def _build_lines(self):
         self._build_rows()
         self._build_columns()
-        self._build_diagonals()
+        self._build_main_diagonals()
+        self._build_opposite_diagonals()
 
-    def _to_node(self, row: int, col: int) -> int:
-        return row * self.size + col
+        self._build_node_to_lines()
 
-    def _from_node(self, node: int) -> Tuple[int, int]:
-        return divmod(node, self.size)
+    def get_cell(self, row, col):
+        if not (0 <= row < self.size and 0 <= col < self.size):
+            raise IndexError("Cell coordinates are out of board bounds")
 
-    def _add_line_to_cache(self, line: BoardLine):
-        self.black_score += line.evaluation[0]
-        self.white_score += line.evaluation[1]
-        if line.who_is_winning == BLACK:
-            self.black_winning_lines += 1
+        return self.matrix[row][col]
 
-        elif line.who_is_winning == WHITE:
-            self.white_winning_lines += 1
+    def is_valid_move(self, row, col):
 
-    def _remove_line_from_cache(self, line: BoardLine):
-        self.black_score -= line.evaluation[0]
-        self.white_score -= line.evaluation[1]
-        if line.who_is_winning == BLACK:
-            self.black_winning_lines -= 1
+        if not (0 <= row < self.size and 0 <= col < self.size):
+            return False
 
-        elif line.who_is_winning == WHITE:
-            self.white_winning_lines -= 1
-
-    def _update_line(self, line: BoardLine):
-        self._remove_line_from_cache(line)
-
-        line.update_evaluation(self.matrix, self.size)
-
-        self._add_line_to_cache(line)
+        return self.matrix[row][col] == Empty
 
 
-    def get_row(self, node: int) -> BoardLine:
-        row, _ = self._from_node(node)
-        return self.rows[row]
+    def make_move(self, row, col, player):
 
-    def get_column(self, node: int) -> BoardLine:
-        _, col = self._from_node(node)
-        return self.columns[col]
+        if player not in (Black, White):
+            return False
 
-
-    def get_diagonals(self, node: int) -> List[BoardLine]:
-        return [
-            line
-            for line in self.cell_to_lines[node]
-            if line in self.diagonals
-        ]
-
-    def get_specific_row(self, index: int) -> BoardLine:
-        if not 0 <= index < self.size:
-            raise IndexError("Row index out of range.")
-
-        return self.rows[index]
-
-    def get_specific_column(self, index: int) -> BoardLine:
-        if not 0 <= index < self.size:
-            raise IndexError("Column index out of range.")
-
-        return self.columns[index]
-
-    def get_specific_diagonal(self, index: int) -> BoardLine:
-        if not 0 <= index < len(self.diagonals):
-            raise IndexError("Diagonal index out of range.")
-
-        return self.diagonals[index]
-
-
-    def is_empty(self) -> bool:
-        return len(self.non_empty_nodes) == 0 and len(self.empty_nodes) == self.size * self.size
-
-    def is_full(self) -> bool:
-        return len(self.empty_nodes) == 0
-
-
-    def set_piece(self, node: int, player: int):
-        if player not in (BLACK, WHITE):
-            raise ValueError("Player must be BLACK or WHITE.")
-
-        row, col = self._from_node(node)
-        if self.matrix[row][col] != EMPTY:
-            raise ValueError("Cell is already occupied.")
+        if not self.is_valid_move(row, col):
+            return False
 
         self.matrix[row][col] = player
-        empty_node = self._to_node(row, col)
-        self.empty_nodes.remove(empty_node)
-        self.non_empty_nodes.add(empty_node)
 
-        for line in self.cell_to_lines[node]:
-            self._update_line(line)
+        node = self._to_node(row, col)
 
-    def remove_piece(self, node: int):
-        row, col = self._from_node(node)
+        self.empty_nodes.remove(node)
+        self.non_empty_nodes.add(node)
 
-        if self.matrix[row][col] == EMPTY:
-            raise ValueError("Cell is already empty.")
+        return True
 
-        self.matrix[row][col] = EMPTY
-        empty_node = self._to_node(row, col)
-        self.empty_nodes.add(empty_node)
-        self.non_empty_nodes.remove(empty_node)
+    def undo_move(self, row, col):
 
-        for line in self.cell_to_lines[node]:
-            self._update_line(line)
+        if not(0 <= row < self.size and 0 <= col < self.size):
+            return False
+
+        if self.matrix[row][col] == Empty:
+            return False
+
+        self.matrix[row][col] = Empty
+
+        node = self._to_node(row, col)
+
+        self.non_empty_nodes.remove(node)
+
+        self.empty_nodes.add(node)
+
+        return True
+
+    def is_full(self):
+        return len(self.empty_nodes) == 0
+
+    # def check_direction(self, row, col , player, dr, dc):
+    #     for i in range(WIN_LENGTH):
+
+    #         new_row = row + i * dr
+    #         new_col = col + i * dc
+
+    #         if not (0 <= new_row < self.size and 0 <= new_col < self.size):
+    #             return False
+
+    #         if self.matrix[new_row][new_col] != player:
+    #             return False
+
+    #     return True
+
+    def check_win(self, row, col, player):
+
+        directions = [
+            (0, 1),
+            (1, 0),
+            (1, 1),
+            (1, -1)
+        ]
+
+        for dr, dc in directions:
+
+            count = 1
+
+            count += self.count_direction(
+                row + dr , col + dc , player, dr, dc
+            )
+
+            count += self.count_direction(
+                row - dr, col - dc , player, -dr, -dc
+            )
+            if count >= WIN_LENGTH:
+                return True
+
+        return False
 
 
-    def get_evaluation(self) -> List[int]:
-        return [self.black_score, self.white_score]
+    def count_direction(self, row, col , player, dr, dc):
+        count = 0
 
+        while(
+            0 <= row < self.size
+            and 0 <= col < self.size
+            and self.matrix[row][col] == player
+        ):
+            count += 1
+            row += dr
+            col += dc
 
-    def has_winner(self, player: int) -> bool:
-        if(player == BLACK):
-            return self.black_winning_lines > 0
-        else:
-            return self.white_winning_lines > 0
+        return count
 
-    def is_terminal(self) -> bool:
-        return self.has_winner(BLACK) or self.has_winner(WHITE) or self.is_full()
+    def is_game_over(self, row, col, player):
 
-    def evaluate(self) -> float:
-        if self.has_winner(BLACK):
-            return WIN_SCORE
-
-        if self.has_winner(WHITE):
-            return -WIN_SCORE
-
+        if self.check_win(row, col, player):
+            return True
         if self.is_full():
-            return 0
+            return True
 
-        black_score, white_score = self.get_evaluation()
+        return False
 
-        return black_score - white_score
+
+    def get_available_moves(self):
+        return list(self.empty_nodes)
+
+
+    def _build_node_to_lines(self):
+
+        all_lines = (
+            self.rows
+            + self.columns
+            + self.main_diagonals
+            + self.opposite_diagonals
+        )
+
+
+        for line in all_lines:
+
+            for node in line.nodes:
+
+                self.node_to_lines[node].append(line)
+
+
+    def get_lines_for_node(self, node):
+
+        if node not in self.node_to_lines:
+            return []
+
+        return self.node_to_lines[node]
+
+
+    def get_winner(self, row, col, player):
+
+        if self.check_win(row, col, player):
+            return player
+
+        return Empty
 
     def display(self):
-        print()
-        print("   ", end="")
 
-        for col in range(self.size):
-            print(f"{col:2}", end=" ")
-            
-        print()
+        symbols = {
+            Empty: ".",
+            Black: "B",
+            White: "W"
+        }
+
+        print("\n  " + " ".join(str(col) for col in range(self.size)))
+
         for row in range(self.size):
-            print(f"{row:2} ", end="")
-            for col in range(self.size):
-                value = self.matrix[row][col]
-                if value == EMPTY:
-                    symbol = "."
-                elif value == BLACK:
-                    symbol = "B"
-                else:
-                    symbol = "W"
-                print(f"{symbol:2}", end=" ")
 
-            print()
+            print(
+                row,
+                " ".join(symbols[cell] for cell in self.matrix[row])
+            )
+
         print()
 
