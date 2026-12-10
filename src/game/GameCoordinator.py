@@ -1,11 +1,11 @@
-from Constants import Black, White
-from Board import Board
-from AI_Coordinator import AI_Coordinator
+from src.game.Constants import Black, White
+from src.game.Board import Board
+from src.player.AI_Coordinator import AI_Coordinator
 
 
 class GameCoordinator:
 
-    def __init__(self, board_size, depth, human_player):
+    def __init__(self, board_size, depth, human_player , heuristic_number=1):
 
         if human_player not in (Black, White):
             raise ValueError("Human player must be BLACK or WHITE.")
@@ -17,7 +17,8 @@ class GameCoordinator:
 
         self.ai_coordinator = AI_Coordinator(
             self.ai_player,
-            depth
+            depth,
+            heuristic_number
         )
 
         self.current_player = Black
@@ -66,8 +67,12 @@ class GameCoordinator:
         best_move = self.ai_coordinator.get_best_move(self.board)
 
         if best_move is None:
-            self.game_over = True
-            return None, "draw"
+
+            if self.board.is_full():
+                self.game_over = True
+                return None, "draw"
+
+            return None, "no_move_found"
 
         row, col = self.board._from_node(best_move)
 
