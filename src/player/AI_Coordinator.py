@@ -1,18 +1,27 @@
-from Constants import Black, White
-from Heuristic import Heuristic
-from Minimax import Minimax
+from src.game.Constants import Black, White
+from src.player.Heuristic import Heuristic
+from src.player.Heuristic2 import Heuristic2
+from src.player.Minimax import Minimax
 
 
 
 class AI_Coordinator:
 
-    def __init__(self, player, depth):
+    def __init__(self, player, depth, heuristic_number=1):
 
         if player not in (Black, White):
             raise ValueError("AI player must be BLACK or WHITE.")
 
+        if heuristic_number not in (1,2):
+            raise ValueError("Heuristic number must be 1 or 2.")
+
         self.player = player
-        self.heuristic = Heuristic()
+
+        if heuristic_number == 1:
+            self.heuristic = Heuristic()
+
+        else:
+            self.heuristic = Heuristic2()
 
         self.minimax = Minimax(
             self.player,
@@ -37,7 +46,7 @@ class AI_Coordinator:
             })
 
         return {
-            "candidate_scores": self.minimax.candidate_scores,
+            "candidate_scores": candidate_scores,
             "best_score": self.minimax.best_score,
             "depth" : self.minimax.depth,
             "nodes_explored": self.minimax.nodes_explored,
@@ -54,4 +63,3 @@ class AI_Coordinator:
             "white_score": self.heuristic.white_score,
             "evaluation": evaluation
         }
-    
