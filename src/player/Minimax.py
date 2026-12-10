@@ -1,7 +1,8 @@
 import time
-from Constants import Black, White, Empty, WIN_SCORE
-from Board import Board
-from Heuristic import Heuristic
+import math
+from src.game.Constants import Black, White, Empty, WIN_SCORE, MAX_SEARCH_DEPTH
+from src.game.Board import Board
+from src.player.Heuristic import Heuristic
 
 
 class Minimax:
@@ -12,8 +13,8 @@ class Minimax:
         if player not in (Black, White):
             raise ValueError("Player must be BLACK or WHITE.")
 
-        if depth < 1:
-            raise ValueError("Search depth must be at least 1.")
+        if not 1 <= depth <= MAX_SEARCH_DEPTH:
+            raise ValueError(f"Search depth must be between 1 and {MAX_SEARCH_DEPTH}.")
 
         self.player = player
         self.opponent = White if player == Black else Black
@@ -137,7 +138,11 @@ class Minimax:
 
             row, col = board._from_node(move)
 
-            if not board.make_move(row, col , player):
+            # if not board.make_move(row, col , player):
+            #     continue
+
+            if not board.make_move(row,col,player):
+                print("MOVE REJECTED:", move,(row,col))
                 continue
 
             try: 
@@ -302,12 +307,34 @@ class Minimax:
             board, self.player
         )
 
+        # temp tttttttttttemmmmmmmmmmmp
+        print("Empty nodes:", len(board.empty_nodes))
+        print("Occupied nodes:", len(board.non_empty_nodes))
+        print("Candidate moves:", len(candidate_moves))
+        print("Board full:", board.is_full())
+
+        # if not candidate_moves:
+        #     return None
+
+        # candidate_moves = self._order_moves(
+        #     board, candidate_moves, self.player
+        # )
+
         if not candidate_moves:
+            candidate_moves = list(board.empty_nodes)
+
+        if not candidate_moves:
+            self.thinking_time = time.perf_counter() - start_time
             return None
 
         candidate_moves = self._order_moves(
             board, candidate_moves, self.player
         )
+
+        #ttttttttttteeeeeemmmmp temp
+
+        print("Candidates after ordering:" , candidate_moves)
+
 
         best_move = None
 
@@ -337,13 +364,23 @@ class Minimax:
 
                 finally:
                     board.undo_move(row, col)
+
+
+                # temp ttttttttttteeeeeeeeeeeeeemp 
+                print("Candidate:", move)
+                print("Returned score:", repr(score))
+                print("Is NaN:", math.isnan(score))
+
+
+
                 self.candidate_scores.append((move, score))
 
-                if score > best_score:
+                if best_move is None or score > best_score:
                     best_score = score
                     best_move = move
 
                 alpha = max(alpha, best_score)
+
 
         else:
 
@@ -371,7 +408,7 @@ class Minimax:
 
                 self.candidate_scores.append((move, score))
 
-                if score < best_score:
+                if best_move is None or score < best_score:
                     best_score = score
                     best_move = move
 
