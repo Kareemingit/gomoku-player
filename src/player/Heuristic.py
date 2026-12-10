@@ -1,4 +1,4 @@
-from Constants import Black, White, SCORE, WIN_LENGTH
+from src.game.Constants import Black, White, SCORE, WIN_LENGTH
 
 class Heuristic:
 
