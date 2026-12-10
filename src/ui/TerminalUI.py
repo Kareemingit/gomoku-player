@@ -1,5 +1,5 @@
-from Constants import Black, White, MIN_BOARD_SIZE, MAX_BOARD_SIZE
-from GameCoordinator import GameCoordinator
+from src.game.Constants import Black, White, MIN_BOARD_SIZE, MAX_BOARD_SIZE , MAX_SEARCH_DEPTH
+from src.game.GameCoordinator import GameCoordinator
 
 class TerminalUI:
 
@@ -74,8 +74,11 @@ class TerminalUI:
 
         print("\nCandidate moves:")
 
-        for move, score in stats["candidate_scores"]:
-            print(f"Move {move}: Score = {score}")
+        for candidate in stats["candidate_scores"]:
+            print(
+                f"Move {candidate['move']}: "
+                f"Score = {candidate['score']}"
+            )
 
         print(f"\nBest score: {stats['best_score']}")
         print(f"Search depth: {stats['depth']}")
@@ -86,6 +89,7 @@ class TerminalUI:
     def play_game(self):
 
         self.display_board()
+
 
         while True:
 
@@ -121,6 +125,10 @@ class TerminalUI:
                     self.display_board()
                     self.display_ai_statistics()
                     self.display_evaluation()
+
+            if result == "no_move_found":
+                print("ERROR: AI couldn't find a valid move.")
+                return
 
             if result == "win":
                 break
@@ -158,12 +166,27 @@ def main():
 
     while True:
         try:
-            depth = int(input("Enter AI search depth: "))
+            depth = int(input(f"Enter AI search depth (1-{MAX_SEARCH_DEPTH}): "))
 
-            if depth >= 1:
+            if 1 <= depth <= MAX_SEARCH_DEPTH:
                 break
 
-            print("Depth must be at least 1.")
+            print(f"Depth must be between 1 and {MAX_SEARCH_DEPTH}.")
+
+        except ValueError:
+            print("Please enter a valid integer.")
+
+    while True:
+
+        try:
+            heuristic_number = int(
+                input("Choose heuristic (1 or 2): ")
+            )
+
+            if heuristic_number in (1, 2):
+                break
+
+            print("Please choose 1 or 2.")
 
         except ValueError:
             print("Please enter a valid integer.")
@@ -182,7 +205,7 @@ def main():
 
         print("Please choose B or W.")
 
-    game = GameCoordinator(board_size, depth, human_player)
+    game = GameCoordinator(board_size, depth, human_player, heuristic_number)
 
     terminal = TerminalUI(game)
 
