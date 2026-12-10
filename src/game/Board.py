@@ -1,6 +1,6 @@
-from Constants import Empty, Black, White, MIN_BOARD_SIZE, MAX_BOARD_SIZE, WIN_LENGTH
+from src.game.Constants import Empty, Black, White, MIN_BOARD_SIZE, MAX_BOARD_SIZE, WIN_LENGTH
 
-from BoardLine import BoardLine
+from src.game.BoardLine import BoardLine
 
 class Board:
 
