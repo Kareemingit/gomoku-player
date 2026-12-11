@@ -12,7 +12,7 @@ class Heuristic:
         if opponent in window:
             return 0
 
-        return SCORE.get(player_count , 0) * player_count
+        return SCORE.get(player_count , 0) 
 
     def evaluate_line(self, line, board, player, opponent):
 
