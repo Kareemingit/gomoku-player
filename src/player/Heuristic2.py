@@ -42,6 +42,11 @@ class Heuristic2:
 
     def evaluate_line(self, line, board, player):
 
+        #new
+
+        if len(line.nodes) < WIN_LENGTH:
+            return 0
+
         total_score = 0
         i = 0
 
