@@ -1,41 +1,46 @@
-from src.game.Board import Board
-from src.constants import EMPTY , WHITE , BLACK
-from src.player.SmartPlayer import SmartPlayer
-import time
+import argparse
+import threading
+import webbrowser
+import uvicorn
+
+from src.ui.TerminalUI import main as run_terminal_ui
+
+
+def open_browser(url: str):
+    webbrowser.open(url)
+
 
 def main():
-    board = Board(15)
-    player1 = SmartPlayer(BLACK, 3)
-    player2 = SmartPlayer(WHITE, 3)
+    parser = argparse.ArgumentParser(description="Intelligent Gomoku Player Launcher")
+    parser.add_argument(
+        "--cli",
+        action="store_true",
+        help="Run the terminal interface instead of the Web GUI.",
+    )
+    parser.add_argument("--host", default="127.0.0.1", help="API host address.")
+    parser.add_argument("--port", type=int, default=8000, help="API port number.")
+    parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="Do not open the web browser automatically.",
+    )
+    args = parser.parse_args()
 
-    current_player = player1
-    total_time_ms = 0
-    rounds = 0
-    while True:
-        rounds += 1
-        start = time.perf_counter()
-        move = current_player.get_best_move(board)
-        end = time.perf_counter()
-        elapsed_ms = (end - start) * 1000
-        total_time_ms += elapsed_ms
+    if args.cli:
+        run_terminal_ui()
+        return
 
-        print(f"Elapsed time: {elapsed_ms:.2f} ms")
-        if move is None:
-            print("Game over! It's a draw.")
-            break
+    url = f"http://{args.host}:{args.port}"
+    print(f"Starting Intelligent Gomoku Player at {url} ...")
+    print(f"Interactive API Docs available at {url}/docs")
 
-        board.set_piece(move, current_player.player)
-        print(f"Player {current_player.player} moves to {move}.")
-        board.display()
+    if not args.no_browser:
+        timer = threading.Timer(1.2, open_browser, args=[url])
+        timer.daemon = True
+        timer.start()
 
-        if board.has_winner(current_player.player):
-            print(f"Player {current_player.player} wins!")
-            break
-
-        current_player = player2 if current_player == player1 else player1
-    av_time_ms = total_time_ms / rounds
-
-    print(f"average time: " ,{av_time_ms})
+    uvicorn.run("src.api.server:app", host=args.host, port=args.port, reload=False)
 
 
-main()
+if __name__ == "__main__":
+    main()
