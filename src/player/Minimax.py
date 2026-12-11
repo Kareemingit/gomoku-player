@@ -7,7 +7,7 @@ from src.player.Heuristic import Heuristic
 
 class Minimax:
 
-    def __init__(self, player: int, depth: int, heuristic: Heuristic):
+    def __init__(self, player: int, depth: int, heuristic: Heuristic , use_alpha_beta:bool = True):
 
 
         if player not in (Black, White):
@@ -21,6 +21,7 @@ class Minimax:
 
         self.depth = depth
         self.heuristic = heuristic
+        self.use_alpha_beta = use_alpha_beta
 
         self.nodes_explored = 0
         self.alpha_beta_cutoffs = 0
@@ -176,6 +177,15 @@ class Minimax:
 
             if board.is_full():
                 return 0
+
+            if board.should_check_draw():
+                black_can_win = board.has_potential_win(Black, White)
+                white_can_win = board.has_potential_win(White, Black)
+
+                if not black_can_win and not white_can_win:
+                    return 0
+
+                
             return None
 
 
@@ -249,7 +259,7 @@ class Minimax:
                 max_value = max(max_value, value)
                 alpha = max(alpha, max_value)
 
-                if alpha >= beta:
+                if self.use_alpha_beta and alpha >= beta:
                     self.alpha_beta_cutoffs += 1
                     break
 
@@ -283,7 +293,7 @@ class Minimax:
                 min_value = min(min_value, value)
                 beta = min(beta, min_value)
 
-                if alpha >= beta:
+                if self.use_alpha_beta and alpha >= beta:
                     self.alpha_beta_cutoffs += 1
                     break
 
@@ -364,12 +374,6 @@ class Minimax:
 
                 finally:
                     board.undo_move(row, col)
-
-
-                # temp ttttttttttteeeeeeeeeeeeeemp 
-                print("Candidate:", move)
-                print("Returned score:", repr(score))
-                print("Is NaN:", math.isnan(score))
 
 
 
