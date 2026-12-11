@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Gomoku Player | AI310 / CS361</title>
+    <link rel="stylesheet" href="/static/css/keyframes.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-content">
+            <h1>Intelligent Gomoku Player</h1>
+            <p class="subtitle">Minimax &bull; Alpha-Beta Pruning &bull; Dual Heuristics &bull; Adaptive Difficulty</p>
+        </div>
+        <div class="header-badges">
+            <span class="badge" id="turnIndicator">Turn: Black</span>
+            <span class="badge badge-secondary" id="moveCounter">Moves: 0</span>
+        </div>
+    </header>
+
+    <main class="app-layout">
+        <!-- LEFT PANEL: INPUTS / CONFIGURATION -->
+        <section class="panel controls-panel">
+            <h2>Game Configuration</h2>
+
+            <div class="control-group">
+                <label for="boardSizeSelect">Board Size (n &times; n)</label>
+                <select id="boardSizeSelect">
+                    <option value="5">5 &times; 5 (Quick)</option>
+                    <option value="7">7 &times; 7</option>
+                    <option value="9">9 &times; 9</option>
+                    <option value="11">11 &times; 11</option>
+                    <option value="13">13 &times; 13</option>
+                    <option value="15" selected>15 &times; 15 (Standard)</option>
+                    <option value="17">17 &times; 17</option>
+                    <option value="19">19 &times; 19 (Pro)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="colorSelect">Your Stone Color</label>
+                <select id="colorSelect">
+                    <option value="1" selected>Black (Moves First)</option>
+                    <option value="2">White (AI Moves First)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="overlineSelect">Overline Rule (6+ Stones)</label>
+                <select id="overlineSelect">
+                    <option value="false" selected>Standard (Exact 5 Only)</option>
+                    <option value="true">Freestyle (5 or More Wins)</option>
+                </select>
+            </div>
+
+            <hr class="divider">
+
+            <h3>AI Engine Settings</h3>
+
+            <div class="control-group">
+                <label for="difficultySelect">Difficulty Mode</label>
+                <select id="difficultySelect">
+                    <option value="custom" selected>Custom (Manual H1/H2 &amp; Depth)</option>
+                    <option value="adaptive">Adaptive (Dynamic Skill Scaling)</option>
+                    <option value="easy">Easy Preset (Depth 1, H1)</option>
+                    <option value="medium">Medium Preset (Depth 2, H2)</option>
+                    <option value="hard">Hard Preset (Depth 3, H2)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="algorithmSelect">Search Algorithm</label>
+                <select id="algorithmSelect">
+                    <option value="true" selected>Minimax + Alpha-Beta Pruning</option>
+                    <option value="false">Pure Minimax (No Pruning)</option>
+                </select>
+            </div>
+
+            <div class="control-group" id="heuristicGroup">
+                <label for="heuristicSelect">Heuristic Function</label>
+                <select id="heuristicSelect">
+                    <option value="1">Heuristic 1 (Sliding Window)</option>
+                    <option value="2" selected>Heuristic 2 (Open/Closed Patterns)</option>
+                </select>
+            </div>
+
+            <div class="control-group" id="depthGroup">
+                <label for="depthSelect">Search Depth</label>
+                <select id="depthSelect">
+                    <option value="1">Depth 1 (Fastest)</option>
+                    <option value="2" selected>Depth 2 (Balanced)</option>
+                    <option value="3">Depth 3 (Strong)</option>
+                    <option value="4">Depth 4 (Deep)</option>
+                    <option value="5">Depth 5 (Max)</option>
+                </select>
+            </div>
+
+            <div class="button-stack">
+                <button type="button" id="newGameBtn" class="btn btn-primary">Start New Game</button>
+                <button type="button" id="applySettingsBtn" class="btn btn-secondary">Apply AI Settings Live</button>
+                <button type="button" id="undoBtn" class="btn btn-outline">Undo Last Turn</button>
+            </div>
+        </section>
+
+        <!-- CENTER PANEL: GOMOKU BOARD -->
+        <section class="panel board-panel">
+            <div class="status-banner" id="statusBanner">
+                Click "Start New Game" or click any intersection to play.
+            </div>
+
+            <div class="board-frame">
+                <div class="gomoku-board" id="gomokuBoard" aria-label="Gomoku Board"></div>
+            </div>
+
+            <div class="board-legend">
+                <span class="legend-item"><span class="dot dot-black"></span> Black (First)</span>
+                <span class="legend-item"><span class="dot dot-white"></span> White</span>
+                <span class="legend-item"><span class="dot dot-last"></span> Last Move</span>
+                <span class="legend-item"><span class="dot dot-win"></span> Winning Five</span>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: OUTPUTS / AI ANALYTICS -->
+        <section class="panel stats-panel">
+            <h2>AI Decision Telemetry</h2>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-label">Algorithm</span>
+                    <strong class="metric-value" id="statAlgorithm">-</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Active Heuristic</span>
+                    <strong class="metric-value" id="statHeuristic">-</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Search Depth</span>
+                    <strong class="metric-value" id="statDepth">-</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Thinking Time</span>
+                    <strong class="metric-value" id="statTime">0.000 s</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Nodes Explored</span>
+                    <strong class="metric-value" id="statNodes">0</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Alpha-Beta Cutoffs</span>
+                    <strong class="metric-value" id="statCutoffs">0</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Best Move Score</span>
+                    <strong class="metric-value" id="statBestScore">-</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Adaptive Level</span>
+                    <strong class="metric-value" id="statAdaptiveLevel">-</strong>
+                </div>
+            </div>
+
+            <div class="adaptive-box">
+                <span class="metric-label">Strategy Note</span>
+                <p id="statAdaptiveReason">Ready to start.</p>
+            </div>
+
+            <h3>Board Evaluation</h3>
+            <div class="eval-bar">
+                <div class="eval-item">
+                    <span>Black Score</span>
+                    <strong id="evalBlack">0</strong>
+                </div>
+                <div class="eval-item">
+                    <span>White Score</span>
+                    <strong id="evalWhite">0</strong>
+                </div>
+                <div class="eval-item">
+                    <span>Net (B - W)</span>
+                    <strong id="evalNet">0</strong>
+                </div>
+            </div>
+
+            <h3>Top Candidate Moves</h3>
+            <div class="scroll-list" id="candidatesList">
+                <p class="empty-msg">No AI move computed yet.</p>
+            </div>
+
+            <h3>Move History</h3>
+            <div class="scroll-list" id="historyList">
+                <p class="empty-msg">No moves played yet.</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
