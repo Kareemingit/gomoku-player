@@ -5,7 +5,7 @@ from src.player.AI_Coordinator import AI_Coordinator
 
 class GameCoordinator:
 
-    def __init__(self, board_size, depth, human_player , heuristic_number=1):
+    def __init__(self, board_size, depth, human_player , heuristic_number=1, use_alpha_beta=True):
 
         if human_player not in (Black, White):
             raise ValueError("Human player must be BLACK or WHITE.")
@@ -18,7 +18,8 @@ class GameCoordinator:
         self.ai_coordinator = AI_Coordinator(
             self.ai_player,
             depth,
-            heuristic_number
+            heuristic_number,
+            use_alpha_beta
         )
 
         self.current_player = Black
@@ -51,6 +52,15 @@ class GameCoordinator:
         if self.board.is_full():
             self.game_over = True
             return "draw"
+
+        if self.board.should_check_draw():
+
+            black_can_win = self.board.has_potential_win(Black,White)
+            white_can_win = self.board.has_potential_win(White, Black)
+
+            if not black_can_win and not white_can_win:
+                self.game_over = True
+                return "draw"
 
         self.current_player = White if player == Black else Black
 
