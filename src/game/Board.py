@@ -189,19 +189,6 @@ class Board:
     def is_full(self):
         return len(self.empty_nodes) == 0
 
-    # def check_direction(self, row, col , player, dr, dc):
-    #     for i in range(WIN_LENGTH):
-
-    #         new_row = row + i * dr
-    #         new_col = col + i * dc
-
-    #         if not (0 <= new_row < self.size and 0 <= new_col < self.size):
-    #             return False
-
-    #         if self.matrix[new_row][new_col] != player:
-    #             return False
-
-    #     return True
 
     def check_win(self, row, col, player):
 
