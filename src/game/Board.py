@@ -289,6 +289,36 @@ class Board:
 
         return Empty
 
+    def should_check_draw(self):
+        threshold = self.size // 2
+
+        for row in self.matrix:
+            if all(cell == Empty for cell in row):
+                return False
+
+            if sum(cell != Empty for cell in row) < threshold:
+                return False
+
+        return True
+
+    def has_potential_win(self, player, opponent):
+        all_lines = self.rows + self.columns + self.main_diagonals + self.opposite_diagonals
+
+
+        for line in all_lines:
+            for start in range(len(line.nodes) - WIN_LENGTH + 1):
+                window_nodes = line.nodes[start:start + WIN_LENGTH]
+
+                window = []
+                for node in window_nodes:
+                    row, col = self._from_node(node)
+                    window.append(self.matrix[row][col])
+
+                if opponent not in window:
+                    return True
+
+        return False
+
     def display(self):
 
         symbols = {
