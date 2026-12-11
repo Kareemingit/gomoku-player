@@ -3,6 +3,7 @@ import threading
 import webbrowser
 import uvicorn
 
+from src.api.server import app
 from src.ui.TerminalUI import main as run_terminal_ui
 
 
@@ -39,7 +40,7 @@ def main():
         timer.daemon = True
         timer.start()
 
-    uvicorn.run("src.api.server:app", host=args.host, port=args.port, reload=False)
+    uvicorn.run(app, host=args.host, port=args.port, reload=False)
 
 
 if __name__ == "__main__":
