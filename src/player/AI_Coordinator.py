@@ -7,7 +7,7 @@ from src.player.Minimax import Minimax
 
 class AI_Coordinator:
 
-    def __init__(self, player, depth, heuristic_number=1):
+    def __init__(self, player, depth, heuristic_number=1, use_alpha_beta=True):
 
         if player not in (Black, White):
             raise ValueError("AI player must be BLACK or WHITE.")
@@ -26,7 +26,8 @@ class AI_Coordinator:
         self.minimax = Minimax(
             self.player,
             depth,
-            self.heuristic
+            self.heuristic,
+            use_alpha_beta
         )
 
     def get_best_move(self, board):
