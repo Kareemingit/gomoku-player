@@ -5,9 +5,8 @@
 
 An intelligent, modular **Gomoku (Five in a Row)** player built in Python using classical adversarial search (**Pure Minimax** and **Minimax with Alpha-Beta Pruning**), **Dual Heuristic Evaluation Functions (H1 & H2)**, localized candidate-move pruning, heuristic move ordering, and **Adaptive Difficulty Scaling**.
 
-The engine follows a clean **5-Layer Architecture**, allowing the exact same AI core to power three unified interfaces:
-- **Tkinter Desktop GUI** *(Default — zero third-party dependencies)*
-- **FastAPI + Web GUI** *(Browser-based with 10 REST API endpoints)*
+The engine follows a clean **4-Layer Architecture**, allowing the exact same AI core to power two zero-dependency local interfaces:
+- **Tkinter Desktop GUI** *(Default — classic wooden board with threaded AI search)*
 - **Terminal CLI** *(Lightweight console interface)*
 
 ---
@@ -31,8 +30,8 @@ The engine follows a clean **5-Layer Architecture**, allowing the exact same AI 
 
 ```text
 gomoku-player-main/
-├── main.py                      # Main launcher (Tkinter default, --web, --cli)
-├── requirements.txt             # Optional dependencies (FastAPI, Uvicorn, Matplotlib)
+├── main.py                      # Main launcher (Tkinter default, --cli)
+├── requirements.txt             # Optional dependency (Matplotlib for benchmark plots)
 ├── README.md                    # Project documentation
 ├── src/
 │   ├── game/
@@ -45,15 +44,11 @@ gomoku-player-main/
 │   │   ├── Minimax.py           # Minimax, Alpha-Beta, candidate pruning & move ordering
 │   │   ├── Heuristic.py         # Heuristic 1: 5-Cell Sliding Window (exponential weights)
 │   │   └── Heuristic2.py        # Heuristic 2: Open/Closed Contiguous Pattern Recognition
-│   ├── api/
-│   │   ├── server.py            # FastAPI REST server (10 endpoints)
-│   │   └── schemas.py           # Pydantic request/response validation models
 │   └── ui/
 │       ├── TkinterUI.py         # Classic wooden Tkinter Desktop GUI (Default)
-│       ├── TerminalUI.py        # Interactive console CLI
-│       └── web/                 # HTML5 / CSS3 / Vanilla JS browser interface
+│       └── TerminalUI.py        # Interactive console CLI
 ├── tests/
-│   └── test_suite.py            # Automated unit tests (rules, AI equivalence & API)
+│   └── test_suite.py            # Automated unit tests (rules & AI equivalence)
 └── experiments/
     ├── run_experiments.py       # 24-run search benchmark & Head-to-Head runner
     └── results/                 # Generated CSV tables and high-DPI Matplotlib plots
@@ -65,8 +60,8 @@ gomoku-player-main/
 
 ### 1. Prerequisites
 - **Python 3.10+** (Required)
-- The default **Tkinter Desktop GUI** and **Terminal CLI** run using Python's standard library only.
-- To run the **Web GUI (FastAPI)** or regenerate **benchmark plots**, install the optional dependencies:
+- Both the default **Tkinter Desktop GUI** and the **Terminal CLI** run using Python's standard library only (**zero third-party dependencies**).
+- Installing `requirements.txt` (`matplotlib`) is only needed if you want to regenerate the benchmark charts:
 
 ```bash
 pip install -r requirements.txt
@@ -77,9 +72,6 @@ pip install -r requirements.txt
 ```bash
 # Launch Tkinter Desktop GUI (Default — recommended for local play & demos)
 python main.py
-
-# Launch FastAPI Server + Browser Web GUI ([http://127.0.0.1:8000](http://127.0.0.1:8000))
-python main.py --web
 
 # Launch Terminal CLI
 python main.py --cli
@@ -123,20 +115,3 @@ python experiments/run_experiments.py
 
 - **100% Decision Optimality:** Alpha-Beta Pruning matched Pure Minimax on exact Best Move and Best Score across all 12 paired test cases (peaking at **98.12%** node reduction on Defensive Threat `9×9`).
 - **Head-to-Head (`9×9`, Alpha-Beta, Depth 2):** **Heuristic 1 defeated Heuristic 2 `2–0`** (27 moves as Black, 32 moves as White) because its 5-cell window detects split/gapped threats (`XX_X`, `XX_XX`), whereas Heuristic 2 runs **~2.7× faster per node** and scales more smoothly to deeper real-time search (`Depth 3–4`).
-
----
-
-## REST API Endpoints (`--web` Mode)
-
-| Method & Endpoint | Description |
-| :--- | :--- |
-| `GET /` | Serves the interactive Web GUI |
-| `GET /api/health` | Service health check & active session count |
-| `POST /api/game/new` | Creates a new game session (auto-opens if Human is White) |
-| `GET /api/game/{id}` | Returns full board state, telemetry, evaluation & move history |
-| `POST /api/game/{id}/move` | Validates and executes a human move |
-| `POST /api/game/{id}/ai-move` | Runs Adaptive scaling (if active) + Minimax/Alpha-Beta turn |
-| `POST /api/game/{id}/undo` | Reverts the last full turn |
-| `POST /api/game/{id}/settings` | Updates AI algorithm, heuristic, depth, or difficulty live |
-| `GET /api/game/{id}/evaluate` | Returns Black, White, and Net ($B - W$) heuristic scores |
-| `DELETE /api/game/{id}` | Cleans up a finished session |
